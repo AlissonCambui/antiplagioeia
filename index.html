@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professor Acadêmico</title>
+    <!-- Carrega o Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carrega a biblioteca PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js"></script>
+    <!-- Carrega a biblioteca Mammoth.js (para DOCX) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <style>
+        /* Fonte Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Estilo para o spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #09f;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white w-full max-w-3xl rounded-lg shadow-xl p-6 md:p-8">
+        
+        <header class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">Professor Acadêmico</h1>
+            <p class="text-gray-600 mt-2">Analise textos de arquivos PDF ou DOCX para verificar fontes online (plágio) e possível uso de IA.</p>
+        </header>
+
+        <!-- Etapa 1: Upload -->
+        <div class="mb-4">
+            <label for="fileInput" class="block text-sm font-medium text-gray-700 mb-2">1. Envie seu arquivo PDF ou DOCX:</label>
+            <input type="file" id="fileInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="block w-full text-sm text-gray-500
+                file:mr-4 file:py-2 file:px-4
+                file:rounded-lg file:border-0
+                file:text-sm file:font-semibold
+                file:bg-blue-50 file:text-blue-700
+                hover:file:bg-blue-100 cursor-pointer
+            "/>
+            <p id="fileStatus" class="text-sm text-gray-500 mt-2"></p>
+        </div>
+
+        <!-- Etapa 2: Texto Extraído -->
+        <div class="mb-4">
+            <label for="textInput" class="block text-sm font-medium text-gray-700 mb-2">2. Texto Extraído (revise se necessário):</label>
+            <textarea id="textInput" rows="10" class="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="O texto do seu PDF ou DOCX aparecerá aqui..."></textarea>
+        </div>
+
+        <!-- Etapa 3: Ação -->
+        <div class="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button id="checkButton" disabled class="w-full flex justify-center items-center gap-2 bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16">
+                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                </svg>
+                Verificar Plágio
+            </button>
+            <button id="checkAiButton" disabled class="w-full flex justify-center items-center gap-2 bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-robot" viewBox="0 0 16 16">
+                    <path d="M6 12.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5ZM3 8.062C3 6.76 4.235 5.765 5.53 5.886a26.58 26.58 0 0 0 4.94 0C11.765 5.765 13 6.76 13 8.062v1.157a.933.933 0 0 1-.765.935c-.845.147-2.34.346-4.235.346-1.895 0-3.39-.2-4.235-.346A.933.933 0 0 1 3 9.219V8.062Zm4.542-.827a.25.25 0 0 0-.217.068l-.92.9a24.767 24.767 0 0 1-1.871-.183.25.25 0 0 0-.068.495c.5.13.998.245 1.5.315.075.013.147.027.217.041a.25.25 0 0 0 .283-.311l-.92-.9a.25.25 0 0 0-.192-.103Zm3.59 1.116a.25.25 0 0 0-.192.103l-.92.9a.25.25 0 0 0 .283.311c.07-.014.142-.028.217-.041.502-.07.999-.185 1.5-.315a.25.25 0 0 0-.068-.495 24.76 24.76 0 0 1-1.871.183Z"/>
+                    <path d="M8 1a2.5 2.5 0 0 1 2.5 2.5V4h-5v-.5A2.5 2.5 0 0 1 8 1Zm3.5 3v-.5a3.5 3.5 0 1 0-7 0V4H1v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4h-3.5ZM2 5h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5Z"/>
+                </svg>
+                Verificar Uso de IA
+            </button>
+            <button id="exportButton" disabled class="w-full flex justify-center items-center gap-2 bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-download" viewBox="0 0 16 16">
+                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                </svg>
+                Exportar Relatório
+            </button>
+        </div>
+
+        <!-- Etapa 4: Resultados (Plágio) -->
+        <div id="resultsArea" class="hidden space-y-4 border-t pt-6 mt-6">
+            <h2 class="text-2xl font-semibold text-gray-800">Resultados da Verificação de Plágio</h2>
+            <div id="loadingSpinner" class="flex flex-col items-center justify-center p-6 hidden">
+                <div class="spinner"></div>
+                <p class="text-gray-600 mt-3">Analisando o texto e buscando fontes... Isso pode levar um momento.</p>
+            </div>
+            <div id="errorMessage" class="hidden p-4 bg-red-100 text-red-700 rounded-lg"></div>
+            <div id="resultsContent" class="hidden space-y-4">
+                <div id="aiSummary" class="p-4 bg-blue-50 text-blue-800 rounded-lg border border-blue-200"></div>
+                <h3 class="text-lg font-semibold text-gray-700">Fontes Encontradas:</h3>
+                <ul id="sourceList" class="list-disc list-inside space-y-2"></ul>
+                <p id="noSourcesMessage" class="text-gray-600 hidden">Nenhuma fonte pública com correspondência significativa foi encontrada.</p>
+            </div>
+        </div>
+
+        <!-- Etapa 5: Resultados (Verificação de IA) -->
+        <div id="aiResultsArea" class="hidden space-y-4 border-t pt-6 mt-6">
+            <h2 class="text-2xl font-semibold text-gray-800">Resultados da Verificação de IA</h2>
+            <div id="aiLoadingSpinner" class="flex flex-col items-center justify-center p-6 hidden">
+                <div class="spinner"></div>
+                <p class="text-gray-600 mt-3">Analisando padrões de escrita...</p>
+            </div>
+            <div id="aiErrorMessage" class="hidden p-4 bg-red-100 text-red-700 rounded-lg"></div>
+            <div id="aiResultsContent" class="p-4 bg-indigo-50 text-indigo-800 rounded-lg border border-indigo-200 whitespace-pre-wrap hidden"></div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // Configuração do PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        // --- DOM Elements ---
+        const fileInput = document.getElementById('fileInput');
+        const fileStatus = document.getElementById('fileStatus');
+        const textInput = document.getElementById('textInput');
+        const checkButton = document.getElementById('checkButton');
+        const checkAiButton = document.getElementById('checkAiButton');
+        const exportButton = document.getElementById('exportButton');
+        
+        // Plágio Results
+        const resultsArea = document.getElementById('resultsArea');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultsContent = document.getElementById('resultsContent');
+        const aiSummary = document.getElementById('aiSummary');
+        const sourceList = document.getElementById('sourceList');
+        const noSourcesMessage = document.getElementById('noSourcesMessage');
+
+        // AI Check Results
+        const aiResultsArea = document.getElementById('aiResultsArea');
+        const aiLoadingSpinner = document.getElementById('aiLoadingSpinner');
+        const aiErrorMessage = document.getElementById('aiErrorMessage');
+        const aiResultsContent = document.getElementById('aiResultsContent');
+
+        // --- Variáveis para Relatório ---
+        let plagiarismResultText = '';
+        let plagiarismSources = [];
+        let aiCheckResultText = '';
+
+        // --- Etapa 1: Lidar com o Upload do PDF/DOCX ---
+        fileInput.addEventListener('change', async (event) => {
+            const file = event.target.files[0];
+            const validTypes = [
+                'application/pdf',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            ];
+            
+            if (!file || !validTypes.includes(file.type)) {
+                fileStatus.textContent = 'Por favor, selecione um arquivo PDF ou DOCX.';
+                return;
+            }
+
+            fileStatus.textContent = 'Carregando e extraindo texto...';
+            textInput.value = '';
+            checkButton.disabled = true;
+            checkAiButton.disabled = true;
+            exportButton.disabled = true; // Desabilita exportação ao carregar novo arquivo
+
+            try {
+                const fileReader = new FileReader();
+
+                if (file.type === 'application/pdf') {
+                    // --- Lógica para PDF ---
+                    fileReader.onload = async function() {
+                        const typedarray = new Uint8Array(this.result);
+                        const pdf = await pdfjsLib.getDocument({ data: typedarray }).promise;
+                        fileStatus.textContent = `Extraindo texto de ${pdf.numPages} página(s) (PDF)...`;
+                        let fullText = '';
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const textContent = await page.getTextContent();
+                            const pageText = textContent.items.map(item => item.str).join(' ');
+                            fullText += pageText + '\n\n';
+                        }
+                        textInput.value = fullText.trim();
+                        fileStatus.textContent = `PDF carregado e extraído com sucesso!`;
+                        checkButton.disabled = false;
+                        checkAiButton.disabled = false;
+                    };
+
+                } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                    // --- Lógica para DOCX ---
+                    fileReader.onload = async function(event) {
+                        try {
+                            const arrayBuffer = event.target.result;
+                            fileStatus.textContent = 'Extraindo texto do DOCX...';
+                            const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+                            textInput.value = result.value;
+                            fileStatus.textContent = 'DOCX carregado e extraído com sucesso!';
+                            checkButton.disabled = false;
+                            checkAiButton.disabled = false;
+                        } catch (mammothErr) {
+                            console.error('Erro ao processar DOCX:', mammothErr);
+                            fileStatus.textContent = 'Erro ao ler o arquivo DOCX.';
+                        }
+                    };
+                }
+
+                fileReader.readAsArrayBuffer(file);
+
+            } catch (err) {
+                console.error('Erro ao processar arquivo:', err);
+                fileStatus.textContent = 'Erro ao ler o arquivo.';
+            }
+        });
+
+        // --- Etapa 2: Chamar a API de Plágio ---
+        checkButton.addEventListener('click', () => {
+            const textToVerify = textInput.value;
+            if (!textToVerify.trim()) {
+                showError('O texto extraído está vazio. Não há nada para verificar.', 'plagiarism');
+                return;
+            }
+            resultsArea.classList.remove('hidden');
+            loadingSpinner.classList.remove('hidden');
+            resultsContent.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            callGeminiApi(textToVerify);
+        });
+
+        // --- Etapa 3: Chamar a API de Verificação de IA ---
+        checkAiButton.addEventListener('click', () => {
+            const textToVerify = textInput.value;
+            if (!textToVerify.trim()) {
+                showError('O texto extraído está vazio. Não há nada para verificar.', 'ai');
+                return;
+            }
+            aiResultsArea.classList.remove('hidden');
+            aiLoadingSpinner.classList.remove('hidden');
+            aiResultsContent.classList.add('hidden');
+            aiErrorMessage.classList.add('hidden');
+            callAiCheckApi(textToVerify);
+        });
+
+        // --- Etapa 4: Exportar Relatório ---
+        exportButton.addEventListener('click', () => {
+            let reportContent = '=== RELATÓRIO PROFESSOR ACADÊMICO ===\n\n';
+            reportContent += `Data da Verificação: ${new Date().toLocaleString('pt-BR')}\n\n`;
+
+            // Seção de Plágio
+            reportContent += '--- VERIFICAÇÃO DE PLÁGIO ---\n';
+            reportContent += `${plagiarismResultText || 'Nenhuma verificação de plágio realizada.'}\n\n`;
+            reportContent += 'Fontes Encontradas:\n';
+            if (plagiarismSources.length > 0) {
+                plagiarismSources.forEach(source => {
+                    reportContent += `- ${source.title} (${source.uri})\n`;
+                });
+            } else {
+                reportContent += 'Nenhuma fonte pública correspondente encontrada.\n';
+            }
+
+            // Seção de IA
+            reportContent += '\n\n--- VERIFICAÇÃO DE USO DE IA ---\n';
+            reportContent += `${aiCheckResultText || 'Nenhuma verificação de IA realizada.'}\n`;
+
+            // Seção do Texto Original
+            reportContent += '\n\n--- TEXTO ORIGINAL ANALISADO ---\n';
+            reportContent += textInput.value;
+
+            // Lógica de Download
+            try {
+                const blob = new Blob([reportContent], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Relatorio_Professor_Academico.txt';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                console.error("Erro ao exportar relatório:", e);
+                alert("Erro ao tentar gerar o arquivo de relatório.");
+            }
+        });
+
+
+        // --- Funções Auxiliares de API ---
+
+        async function callApi(payload, type) {
+            const apiKey = ""; // Deixe em branco
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            let retries = 3;
+            let delay = 1000;
+            
+            while (retries > 0) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Erro na API: ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    if (type === 'plagiarism') {
+                        displayResults(result);
+                    } else if (type === 'ai') {
+                        displayAiCheckResults(result);
+                    }
+                    return;
+
+                } catch (error) {
+                    console.error('Erro na chamada da API:', error);
+                    retries--;
+                    if (retries === 0) {
+                        const errorMsg = 'Não foi possível conectar à API de análise após várias tentativas. Tente novamente mais tarde.';
+                        if (type === 'plagiarism') showError(errorMsg, 'plagiarism');
+                        else if (type === 'ai') showError(errorMsg, 'ai');
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function callGeminiApi(text) {
+            const systemPrompt = `Você é um assistente de detecção de plágio. Sua tarefa é analisar o texto do usuário e encontrar fontes públicas na web que contenham frases idênticas ou muito semelhantes. 
+            Responda em português.
+            Em sua resposta, forneça um breve resumo do que encontrou (ou não encontrou). 
+            Seu objetivo principal é usar a ferramenta de busca para encontrar as fontes correspondentes.`;
+
+            const userQuery = `Por favor, analise o texto a seguir para encontrar possíveis fontes online (plágio) que correspondam a ele. 
+            Texto para analisar: 
+            ---
+            ${text}
+            ---`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                tools: [{ "google_search": {} }] // Habilita a busca
+            };
+            
+            callApi(payload, 'plagiarism');
+        }
+
+        function callAiCheckApi(text) {
+            const systemPrompt = `Você é um especialista em análise de texto. Sua tarefa é avaliar o texto do usuário e determinar a probabilidade de ele ter sido gerado por uma Inteligência Artificial. 
+            Responda em português.
+            Forneça uma análise detalhada e uma conclusão clara (ex: 'Alta probabilidade', 'Média probabilidade', 'Baixa probabilidade', 'Provavelmente humano'). 
+            Justifique sua resposta com base em padrões de escrita, complexidade, vocabulário, fluidez e outros indicadores.`;
+            
+            const userQuery = `Por favor, analise o texto a seguir e determine a probabilidade de ele ter sido gerado por IA.
+            Texto para analisar:
+            ---
+            ${text}
+            ---`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+                // Sem "tools" desta vez
+            };
+
+            callApi(payload, 'ai');
+        }
+
+        // --- Funções de Display ---
+
+        function displayResults(result) {
+            loadingSpinner.classList.add('hidden');
+            resultsContent.classList.remove('hidden');
+            
+            aiSummary.textContent = '';
+            sourceList.innerHTML = '';
+            noSourcesMessage.classList.add('hidden');
+            plagiarismSources = []; // Limpa fontes anteriores
+
+            const candidate = result.candidates?.[0];
+            if (!candidate) {
+                showError('A API retornou uma resposta inválida.', 'plagiarism');
+                return;
+            }
+
+            const summaryText = candidate.content?.parts?.[0]?.text;
+            if (summaryText) {
+                aiSummary.textContent = summaryText;
+                plagiarismResultText = summaryText; // Salva para relatório
+            } else {
+                aiSummary.textContent = 'A análise foi concluída.';
+                plagiarismResultText = 'A análise foi concluída.';
+            }
+
+            let sources = [];
+            const groundingMetadata = candidate.groundingMetadata;
+            if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                sources = groundingMetadata.groundingAttributions
+                    .map(attr => ({ uri: attr.web?.uri, title: attr.web?.title }))
+                    .filter(source => source.uri && source.title);
+            }
+
+            if (sources.length > 0) {
+                const uniqueSources = Array.from(new Map(sources.map(s => [s.uri, s])).values());
+                plagiarismSources = uniqueSources; // Salva para relatório
+                
+                uniqueSources.forEach(source => {
+                    const li = document.createElement('li');
+                    li.className = "text-gray-800 break-words";
+                    const a = document.createElement('a');
+                    a.href = source.uri;
+                    a.textContent = source.title || 'Fonte desconhecida';
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = 'text-blue-600 hover:text-blue-800 hover:underline';
+                    const span = document.createElement('span');
+                    span.textContent = ` (${source.uri.split('/')[2]})`;
+                    span.className = "text-gray-500 text-sm ml-1";
+                    li.appendChild(a);
+                    li.appendChild(span);
+                    sourceList.appendChild(li);
+                });
+            } else {
+                noSourcesMessage.classList.remove('hidden');
+            }
+            
+            exportButton.disabled = false; // Habilita o botão de exportar
+        }
+
+        function displayAiCheckResults(result) {
+            aiLoadingSpinner.classList.add('hidden');
+            aiResultsContent.classList.remove('hidden');
+
+            const candidate = result.candidates?.[0];
+            if (!candidate || !candidate.content?.parts?.[0]?.text) {
+                showError('A API retornou uma resposta inválida para a verificação de IA.', 'ai');
+                return;
+            }
+
+            const aiText = candidate.content.parts[0].text;
+            aiResultsContent.textContent = aiText;
+            aiCheckResultText = aiText; // Salva para relatório
+
+            exportButton.disabled = false; // Habilita o botão de exportar
+        }
+
+        function showError(message, type) {
+            if (type === 'plagiarism') {
+                loadingSpinner.classList.add('hidden');
+                errorMessage.textContent = message;
+                errorMessage.classList.remove('hidden');
+                resultsContent.classList.add('hidden');
+            } else if (type === 'ai') {
+                aiLoadingSpinner.classList.add('hidden');
+                aiErrorMessage.textContent = message;
+                aiErrorMessage.classList.remove('hidden');
+                aiResultsContent.classList.add('hidden');
+            }
+        }
+
+    </script>
+</body>
+</html>
